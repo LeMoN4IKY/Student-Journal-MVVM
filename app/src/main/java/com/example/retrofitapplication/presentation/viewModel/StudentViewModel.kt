@@ -71,6 +71,30 @@ class StudentViewModel(private val repository: IStudentRepository): ViewModel(){
         }
     }
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
+
+    fun refreshStudents() {
+        if (_isRefreshing.value) return
+
+
+        viewModelScope.launch {
+            try {
+                _isRefreshing.value = true
+                _students.value = repository.getStudents()
+                Log.d("StudentViewModel", "Загрузка — Успех")
+            } catch (e: IOException) {
+                _toastMessage.value = "Нет интернета"
+                Log.e("StudentViewModel", "Загрузка — Нет интернета", e)
+            } catch (e: Exception) {
+                _toastMessage.value = "Ошибка сервера"
+                Log.e("StudentViewModel", "Загрузка — Ошибка", e)
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
     fun deleteStudent(id: Int) {
         if (_deleteId.value != null) return
         viewModelScope.launch {

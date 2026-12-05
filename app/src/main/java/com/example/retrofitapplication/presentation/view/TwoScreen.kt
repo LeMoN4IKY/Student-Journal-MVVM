@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,6 +87,8 @@ fun TwoScreen(
 
     val filterUsecases = remember { FilterStudentsUseCase() }
     val chooseList = filterUsecases.filter(ListStudent, searchStudent, sortedList)
+
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
 
 
@@ -218,119 +221,132 @@ fun TwoScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            LazyColumn(
-                Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = { viewModel.refreshStudents() },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                items(chooseList, { it.id ?: 0 }) { value ->
-                    val bgColor = color[(value.id ?: 0) % color.size]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .border(1.dp, color = Color.LightGray, RoundedCornerShape(15.dp))
-                            .padding(horizontal = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
+
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    items(chooseList, { it.id ?: 0 }) { value ->
+                        val bgColor = color[(value.id ?: 0) % color.size]
+                        Row(
                             modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(bgColor),contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .border(1.dp, color = Color.LightGray, RoundedCornerShape(15.dp))
+                                .padding(horizontal = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (value.title.isNotBlank()) {
-                                Text(value.title.trim().take(1).uppercase(), color = Color.White)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                "Ученик - ${value.title}",
-                                color = Color.Black,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                lineHeight = 16.sp
-                            )
-                            Text(
-                                "Оценки - ${value.body}",
-                                color = Color.LightGray,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                lineHeight = 16.sp
-                            )
-                        }
-                        ButtonUI(
-                            onClick = {
-                                selectStudent = value
-                                selectGrade = value.body
-                            },
-                            contentColor = Color.Blue,
-                            containerColor = Color(0xFFEBEBFB),
-                            disabledContentColor = Color.White,
-                            disabledContainerColor = Color(0xFFEBEBFB),
-                            enabled = true,
-                            text = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null,
-                                    tint = Color.Blue,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Text("Изменить")
-                            },
-                            modifier = Modifier
-                                .height(28.dp)
-                                .width(100.dp),
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        ButtonUI(
-                            onClick = {
-                                value.id?.let { id ->
-                                    viewModel.deleteStudent(id)
-                                }
-                            },
-                            containerColor = Color(0xFFF8E0E1),
-                            contentColor = Color.Red,
-                            disabledContentColor = Color.Red,
-                            disabledContainerColor = Color(0xFFF8E0E1),
-                            enabled = DelID == null,
-                            text = {
-                                if (DelID == value.id) {
-                                    CircularProgressIndicator(
-                                        Modifier.size(10.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(bgColor), contentAlignment = Alignment.Center
+                            ) {
+                                if (value.title.isNotBlank()) {
+                                    Text(
+                                        value.title.trim().take(1).uppercase(),
+                                        color = Color.White
                                     )
                                 } else {
                                     Icon(
-                                        imageVector = Icons.Default.Delete,
+                                        imageVector = Icons.Default.Person,
                                         contentDescription = null,
-                                        tint = Color.Red,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Ученик - ${value.title}",
+                                    color = Color.Black,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    lineHeight = 16.sp
+                                )
+                                Text(
+                                    "Оценки - ${value.body}",
+                                    color = Color.LightGray,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                            ButtonUI(
+                                onClick = {
+                                    selectStudent = value
+                                    selectGrade = value.body
+                                },
+                                contentColor = Color.Blue,
+                                containerColor = Color(0xFFEBEBFB),
+                                disabledContentColor = Color.White,
+                                disabledContainerColor = Color(0xFFEBEBFB),
+                                enabled = true,
+                                text = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                        tint = Color.Blue,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Spacer(Modifier.width(3.dp))
-                                    Text("Удалить", color = Color.Red)
-                                }
-                            },
-                            modifier = Modifier
-                                .height(28.dp)
-                                .width(100.dp),
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
-                        )
+                                    Text("Изменить")
+                                },
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .width(100.dp),
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            ButtonUI(
+                                onClick = {
+                                    value.id?.let { id ->
+                                        viewModel.deleteStudent(id)
+                                    }
+                                },
+                                containerColor = Color(0xFFF8E0E1),
+                                contentColor = Color.Red,
+                                disabledContentColor = Color.Red,
+                                disabledContainerColor = Color(0xFFF8E0E1),
+                                enabled = DelID == null,
+                                text = {
+                                    if (DelID == value.id) {
+                                        CircularProgressIndicator(
+                                            Modifier.size(10.dp),
+                                            color = Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = null,
+                                            tint = Color.Red,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.width(3.dp))
+                                        Text("Удалить", color = Color.Red)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .width(100.dp),
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                            )
+                        }
                     }
                 }
+
             }
             selectStudent?.let { student ->
                 AlertDialog(
