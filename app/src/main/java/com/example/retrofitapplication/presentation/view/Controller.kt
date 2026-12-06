@@ -212,7 +212,7 @@ fun Controller(){
                             tint = Color.Black,
                             modifier = Modifier.size(25.dp)) },
                         label = {
-                            Text("Второй экран")
+                            Text("Ученики")
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedTextColor = Color(0xFF4350BA),
